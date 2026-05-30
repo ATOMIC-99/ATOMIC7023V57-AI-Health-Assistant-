@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATOMIC7023V57 — AI Health Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<!-- jsPDF for PDF download -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --ink:#0f1923;--ink2:#3a4a5a;--ink3:#7a8fa0;
+  --paper:#f0f4f8;--white:#ffffff;--surface:#eef1f6;
+  --blue:#1a6ef5;--blue-light:#e8f0fe;--blue-dark:#1250b8;
+  --green:#12a05a;--green-light:#e6f7ee;
+  --amber:#d97706;--amber-light:#fef3c7;
+  --red:#dc2626;--red-light:#fee2e2;
+  --purple:#7c3aed;--purple-light:#ede9fe;
+  --teal:#0891b2;--teal-light:#e0f2fe;
+  --border:#dde3ea;--border2:#c8d0da;
+  --r:10px;--r2:8px;--r3:18px;
+  --shadow:0 1px 4px rgba(15,25,35,0.08),0 4px 16px rgba(15,25,35,0.06);
+  --shadow2:0 2px 12px rgba(15,25,35,0.14),0 8px 32px rgba(15,25,35,0.08);
+  --shadow3:0 0 0 3px rgba(26,110,245,0.12);
+}
+
+html{font-size:15px;-webkit-font-smoothing:antialiased;}
+body{font-family:'Manrope',system-ui,sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;overflow-x:hidden;}
+
+/* ── TOPBAR ── */
+.topbar{
+  position:sticky;top:0;z-index:200;
+  background:rgba(255,255,255,0.95);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:0 28px;
+  display:flex;align-items:center;justify-content:space-between;
+  height:60px;
+  box-shadow:0 1px 0 var(--border),0 4px 16px rgba(15,25,35,0.04);
+}
+.tb-left{display:flex;align-items:center;gap:12px;}
+.tb-logo{
+  width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(135deg,var(--blue),#4f46e5);
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;color:#fff;flex-shrink:0;
+  box-shadow:0 2px 8px rgba(26,110,245,0.35);
+  animation:logoPulse 3s ease-in-out infinite;
+}
+@keyframes logoPulse{0%,100%{box-shadow:0 2px 8px rgba(26,110,245,0.35);}50%{box-shadow:0 2px 16px rgba(26,110,245,0.6);}}
+.tb-name{font-size:0.97rem;font-weight:800;color:var(--ink);letter-spacing:-0.3px;}
+.tb-tag{font-size:0.69rem;color:var(--ink3);background:var(--surface);padding:3px 9px;border-radius:20px;border:1px solid var(--border);font-family:'JetBrains Mono',monospace;}
+.tb-right{display:flex;align-items:center;gap:12px;}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(18,160,90,0.4);animation:pulseGreen 2s infinite;}
+@keyframes pulseGreen{0%{box-shadow:0 0 0 0 rgba(18,160,90,0.4);}70%{box-shadow:0 0 0 8px rgba(18,160,90,0);}100%{box-shadow:0 0 0 0 rgba(18,160,90,0);}}
+.online-label{font-size:0.72rem;font-weight:700;color:var(--green);font-family:'JetBrains Mono',monospace;letter-spacing:0.5px;}
+.port-badge{font-size:0.69rem;color:var(--ink3);background:var(--surface);padding:3px 10px;border-radius:4px;border:1px solid var(--border);font-family:'JetBrains Mono',monospace;}
+.tb-stat{text-align:right;}
+.tb-stat span{display:block;}
+.tb-stat .val{font-size:0.88rem;font-weight:800;color:var(--blue);font-family:'JetBrains Mono',monospace;}
+.tb-stat .lbl{font-size:0.64rem;color:var(--ink3);text-transform:uppercase;letter-spacing:.6px;}
+
+/* ── LAYOUT ── */
+.shell{display:grid;grid-template-columns:288px 1fr;min-height:calc(100vh - 60px);}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  background:var(--white);
+  border-right:1px solid var(--border);
+  padding:20px 0;
+  display:flex;flex-direction:column;
+  overflow-y:auto;
+  position:sticky;top:60px;height:calc(100vh - 60px);
+}
+.sidebar-label{font-size:0.63rem;font-weight:800;color:var(--ink3);text-transform:uppercase;letter-spacing:1.2px;padding:0 20px 8px;display:block;margin-top:4px;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 20px;cursor:pointer;
+  transition:all .2s cubic-bezier(.16,1,.3,1);
+  font-size:0.86rem;font-weight:500;color:var(--ink2);
+  border-left:3px solid transparent;
+  user-select:none;position:relative;overflow:hidden;
+}
+.nav-item::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,var(--blue-light),transparent);
+  opacity:0;transition:opacity .2s;
+}
+.nav-item:hover{color:var(--blue);}
+.nav-item:hover::before{opacity:1;}
+.nav-item.active{background:var(--blue-light);color:var(--blue);border-left-color:var(--blue);font-weight:700;}
+.nav-item.active::before{opacity:1;}
+.nav-icon{font-size:1.1rem;width:22px;text-align:center;flex-shrink:0;position:relative;z-index:1;}
+.nav-item span:last-child{position:relative;z-index:1;}
+.nav-divider{height:1px;background:var(--border);margin:10px 20px 14px;}
+
+.sb-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 16px;margin-top:auto;}
+.sb-stat{background:var(--surface);border-radius:var(--r2);padding:11px 12px;border:1px solid var(--border);transition:transform .15s,box-shadow .15s;}
+.sb-stat:hover{transform:translateY(-1px);box-shadow:var(--shadow);}
+.sb-stat .n{font-size:1.25rem;font-weight:800;color:var(--ink);font-family:'JetBrains Mono',monospace;}
+.sb-stat .l{font-size:0.63rem;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px;margin-top:2px;}
+
+/* ── MAIN ── */
+.main{background:var(--paper);overflow-y:auto;padding:28px;}
+
+/* ── PANEL SYSTEM with animations ── */
+.panel{display:none;}
+.panel.active{display:block;animation:pageSlide .3s cubic-bezier(.16,1,.3,1);}
+@keyframes pageSlide{from{opacity:0;transform:translateX(12px);}to{opacity:1;transform:translateX(0);}}
+
+/* ── PAGE HEADER ── */
+.page-header{margin-bottom:24px;}
+.page-header h1{font-size:1.5rem;font-weight:900;color:var(--ink);letter-spacing:-0.5px;}
+.page-header p{font-size:0.84rem;color:var(--ink3);margin-top:5px;line-height:1.5;}
+.breadcrumb{font-size:0.71rem;color:var(--ink3);font-family:'JetBrains Mono',monospace;margin-bottom:8px;}
+.breadcrumb span{color:var(--blue);font-weight:600;}
+
+/* ── GRID HELPERS ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+
+/* ── CARDS ── */
+.card{background:var(--white);border-radius:var(--r3);border:1px solid var(--border);padding:22px 24px;box-shadow:var(--shadow);}
+.card-sm{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:16px 18px;}
+.card-title{font-size:0.88rem;font-weight:800;color:var(--ink);margin-bottom:16px;display:flex;align-items:center;gap:9px;}
+.card-title .ct-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:0.95rem;flex-shrink:0;}
+
+/* ── METRIC CARDS ── */
+.metric{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:16px 18px;transition:transform .2s,box-shadow .2s;}
+.metric:hover{transform:translateY(-2px);box-shadow:var(--shadow2);}
+.metric .m-val{font-size:1.65rem;font-weight:900;color:var(--ink);font-family:'JetBrains Mono',monospace;letter-spacing:-1px;}
+.metric .m-lbl{font-size:0.69rem;color:var(--ink3);text-transform:uppercase;letter-spacing:.6px;margin-top:4px;}
+.metric .m-sub{font-size:0.74rem;color:var(--ink3);margin-top:6px;}
+.metric.blue{border-top:3px solid var(--blue);}
+.metric.green{border-top:3px solid var(--green);}
+.metric.amber{border-top:3px solid var(--amber);}
+.metric.red{border-top:3px solid var(--red);}
+.metric.purple{border-top:3px solid var(--purple);}
+
+/* ── FORM ── */
+.form-group{margin-bottom:16px;}
+.form-label{display:block;font-size:0.73rem;font-weight:800;color:var(--ink2);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px;}
+.form-input,.form-textarea,.form-select{
+  width:100%;padding:11px 14px;
+  border:1.5px solid var(--border2);border-radius:var(--r2);
+  background:var(--white);color:var(--ink);
+  font-family:'Manrope',sans-serif;font-size:0.88rem;
+  transition:border-color .18s,box-shadow .18s,transform .15s;outline:none;
+}
+.form-input:focus,.form-textarea:focus,.form-select:focus{
+  border-color:var(--blue);
+  box-shadow:0 0 0 3px rgba(26,110,245,.12);
+  transform:translateY(-1px);
+}
+.form-textarea{resize:vertical;min-height:100px;line-height:1.65;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-select{cursor:pointer;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%237a8fa0' d='M4 6l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:16px;}
+
+/* ── BUTTONS — upgraded with animations ── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 20px;border-radius:var(--r2);border:none;cursor:pointer;
+  font-family:'Manrope',sans-serif;font-size:0.86rem;font-weight:700;
+  transition:all .22s cubic-bezier(.16,1,.3,1);
+  letter-spacing:-.1px;position:relative;overflow:hidden;
+}
+.btn::after{
+  content:'';position:absolute;inset:0;
+  background:rgba(255,255,255,0.15);
+  opacity:0;transition:opacity .15s;
+}
+.btn:hover::after{opacity:1;}
+.btn:active{transform:scale(.97);}
+.btn-primary{
+  background:linear-gradient(135deg,var(--blue),#3b5bdb);
+  color:#fff;width:100%;padding:13px;
+  box-shadow:0 2px 8px rgba(26,110,245,0.35);
+}
+.btn-primary:hover{
+  background:linear-gradient(135deg,#2563eb,#4338ca);
+  box-shadow:0 4px 16px rgba(26,110,245,0.45);
+  transform:translateY(-1px);
+}
+.btn-secondary{
+  background:var(--surface);color:var(--ink2);
+  border:1.5px solid var(--border2);width:100%;margin-top:8px;
+}
+.btn-secondary:hover{background:var(--border);color:var(--ink);transform:translateY(-1px);}
+.btn-ghost{
+  background:transparent;color:var(--blue);
+  border:1.5px solid rgba(26,110,245,0.4);
+  padding:9px 16px;font-size:0.82rem;
+}
+.btn-ghost:hover{
+  background:var(--blue-light);border-color:var(--blue);
+  transform:translateY(-1px);box-shadow:0 2px 8px rgba(26,110,245,0.15);
+}
+.btn-danger{
+  background:linear-gradient(135deg,var(--red),#b91c1c);
+  color:#fff;padding:11px 20px;
+  box-shadow:0 2px 8px rgba(220,38,38,0.3);
+}
+.btn-danger:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(220,38,38,0.4);}
+.btn-sm{padding:7px 14px;font-size:0.78rem;}
+.btn-full{width:100%;}
+
+/* Disease buttons — special animated style */
+.disease-btn{
+  display:flex;align-items:center;gap:12px;
+  padding:13px 18px;border-radius:12px;
+  background:var(--white);border:1.5px solid var(--border);
+  cursor:pointer;width:100%;text-align:left;
+  font-family:'Manrope',sans-serif;font-size:0.9rem;font-weight:600;
+  color:var(--ink2);transition:all .25s cubic-bezier(.16,1,.3,1);
+  position:relative;overflow:hidden;
+}
+.disease-btn::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:4px;
+  background:var(--blue);transform:scaleY(0);transition:transform .2s cubic-bezier(.16,1,.3,1);
+  transform-origin:center;border-radius:0 2px 2px 0;
+}
+.disease-btn:hover{
+  background:var(--blue-light);border-color:var(--blue);
+  color:var(--blue);transform:translateX(4px);
+  box-shadow:0 2px 12px rgba(26,110,245,0.12);
+}
+.disease-btn:hover::before{transform:scaleY(1);}
+.disease-btn.active-btn{
+  background:var(--blue-light);border-color:var(--blue);
+  color:var(--blue);transform:translateX(4px);
+  box-shadow:0 2px 12px rgba(26,110,245,0.15);
+}
+.disease-btn.active-btn::before{transform:scaleY(1);}
+.disease-btn-icon{font-size:1.3rem;flex-shrink:0;transition:transform .2s;}
+.disease-btn:hover .disease-btn-icon{transform:scale(1.15) rotate(5deg);}
+.disease-btn-label{font-weight:700;}
+.disease-btn-sub{font-size:0.73rem;color:var(--ink3);margin-top:1px;font-weight:400;}
+
+/* ── LOADING ── */
+.loader{display:none;padding:32px;text-align:center;}
+.loader.show{display:block;}
+.loader-ring{
+  width:40px;height:40px;border-radius:50%;
+  border:3px solid var(--surface);
+  border-top-color:var(--blue);
+  animation:spin 0.7s cubic-bezier(.4,0,.2,1) infinite;
+  margin:0 auto 12px;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loader-text{font-size:0.8rem;color:var(--ink3);font-family:'JetBrains Mono',monospace;margin-bottom:8px;}
+.loader-steps{margin-top:12px;font-size:0.72rem;color:var(--ink3);font-family:'JetBrains Mono',monospace;text-align:left;display:inline-block;}
+.loader-step{padding:2px 0;opacity:0;animation:stepIn .35s forwards;}
+@keyframes stepIn{to{opacity:1;}}
+
+/* ── RESULT AREA ── */
+.result-area{margin-top:20px;display:none;}
+.result-area.show{display:block;animation:fadeInUp .3s cubic-bezier(.16,1,.3,1);}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── DIAGNOSIS RESULT ── */
+.dx-header{
+  background:linear-gradient(135deg,var(--blue),#3b5bdb);
+  border-radius:var(--r) var(--r) 0 0;
+  padding:20px 24px;color:#fff;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  gap:12px;
+}
+.dx-header.critical{background:linear-gradient(135deg,var(--red),#b91c1c);}
+.dx-header.high{background:linear-gradient(135deg,#d97706,#b45309);}
+.dx-header.moderate{background:linear-gradient(135deg,#0891b2,#0e7490);}
+.dx-header.low{background:linear-gradient(135deg,var(--green),#059669);}
+.dx-primary{font-size:1.25rem;font-weight:900;letter-spacing:-.4px;line-height:1.3;}
+.dx-desc{font-size:0.8rem;opacity:0.88;margin-top:5px;line-height:1.55;}
+.dx-icd{font-family:'JetBrains Mono',monospace;font-size:0.72rem;background:rgba(255,255,255,0.2);padding:4px 10px;border-radius:5px;white-space:nowrap;flex-shrink:0;}
+.dx-body{background:var(--white);border:1px solid var(--border);border-top:none;border-radius:0 0 var(--r) var(--r);padding:20px 22px;}
+.dx-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+.dx-metric{background:var(--surface);border-radius:var(--r2);padding:12px;text-align:center;transition:transform .15s;}
+.dx-metric:hover{transform:translateY(-2px);}
+.dx-metric .v{font-size:1.1rem;font-weight:900;color:var(--ink);font-family:'JetBrains Mono',monospace;}
+.dx-metric .l{font-size:0.64rem;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px;margin-top:3px;}
+
+/* risk bar */
+.risk-bar-wrap{margin-bottom:18px;}
+.risk-bar-label{display:flex;justify-content:space-between;font-size:0.72rem;color:var(--ink3);margin-bottom:6px;font-family:'JetBrains Mono',monospace;}
+.risk-bar-track{height:8px;background:var(--surface);border-radius:4px;overflow:hidden;}
+.risk-bar-fill{height:100%;border-radius:4px;transition:width 1.2s cubic-bezier(.16,1,.3,1);}
+.risk-low .risk-bar-fill{background:linear-gradient(90deg,#10b981,var(--green));}
+.risk-moderate .risk-bar-fill{background:linear-gradient(90deg,#0ea5e9,var(--teal));}
+.risk-high .risk-bar-fill{background:linear-gradient(90deg,#f59e0b,var(--amber));}
+.risk-critical .risk-bar-fill{background:linear-gradient(90deg,#f87171,var(--red));}
+
+/* section blocks */
+.dx-section{margin-bottom:14px;}
+.dx-section-title{font-size:0.67rem;font-weight:800;text-transform:uppercase;letter-spacing:.9px;color:var(--ink3);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.dx-section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;}
+.tag{display:inline-block;font-size:0.74rem;padding:5px 11px;border-radius:5px;font-weight:600;transition:transform .15s;}
+.tag:hover{transform:translateY(-1px);}
+.tag-blue{background:var(--blue-light);color:var(--blue-dark);}
+.tag-green{background:var(--green-light);color:#047857;}
+.tag-amber{background:var(--amber-light);color:#92400e;}
+.tag-purple{background:var(--purple-light);color:#5b21b6;}
+.tag-red{background:var(--red-light);color:#991b1b;}
+.rec-list{list-style:none;}
+.rec-list li{padding:8px 0;border-bottom:1px solid var(--surface);font-size:0.84rem;color:var(--ink2);display:flex;align-items:flex-start;gap:8px;line-height:1.5;}
+.rec-list li:last-child{border-bottom:none;}
+.rec-list li::before{content:'→';color:var(--blue);font-size:0.8rem;flex-shrink:0;margin-top:1px;}
+
+/* ── EMERGENCY BANNER ── */
+.emergency-banner{
+  background:linear-gradient(135deg,#dc2626,#991b1b);
+  color:#fff;border-radius:var(--r);padding:28px 24px;
+  text-align:center;
+  animation:emergPulse 1.2s ease-in-out infinite;
+}
+@keyframes emergPulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.5);}50%{box-shadow:0 0 0 20px rgba(220,38,38,0);}}
+.emerg-title{font-size:1.6rem;font-weight:900;margin-bottom:6px;letter-spacing:-.5px;}
+.emerg-sub{font-size:0.88rem;opacity:.92;margin-bottom:18px;line-height:1.5;}
+.emerg-call{display:inline-block;background:#fff;color:var(--red);font-weight:900;padding:12px 32px;border-radius:var(--r2);font-size:1.05rem;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,0.2);transition:transform .2s;}
+.emerg-call:hover{transform:scale(1.04);}
+
+/* ── DISEASE CARD ── */
+.disease-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r3);overflow:hidden;animation:fadeInUp .3s ease;}
+.disease-card-header{padding:20px 24px;color:#fff;}
+.disease-card-header h3{font-size:1.1rem;font-weight:900;}
+.disease-card-header .sub{font-size:0.75rem;opacity:.88;margin-top:3px;font-family:'JetBrains Mono',monospace;}
+.disease-card-body{padding:20px 22px;}
+.dc-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.dc-section-title{font-size:0.67rem;font-weight:800;text-transform:uppercase;letter-spacing:.9px;color:var(--ink3);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.dc-section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── HEALTH TIPS PAGE ── */
+.tips-category-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;}
+.tips-cat-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:9px 18px;border-radius:24px;
+  background:var(--white);border:1.5px solid var(--border);
+  cursor:pointer;font-family:'Manrope',sans-serif;
+  font-size:0.84rem;font-weight:700;color:var(--ink2);
+  transition:all .22s cubic-bezier(.16,1,.3,1);
+}
+.tips-cat-btn:hover{background:var(--blue-light);border-color:var(--blue);color:var(--blue);transform:translateY(-2px);box-shadow:0 3px 12px rgba(26,110,245,0.15);}
+.tips-cat-btn.active{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 3px 12px rgba(26,110,245,0.35);}
+.tips-cat-btn .tci{font-size:1.1rem;}
+
+.tips-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px;}
+.tip-card{
+  background:var(--white);border:1px solid var(--border);border-radius:var(--r3);
+  padding:20px 20px;border-left:4px solid var(--blue);
+  transition:all .25s cubic-bezier(.16,1,.3,1);
+  position:relative;overflow:hidden;
+}
+.tip-card::after{
+  content:'';position:absolute;top:0;right:0;
+  width:60px;height:60px;border-radius:50%;
+  background:var(--blue-light);
+  transform:translate(20px,-20px);
+  transition:transform .25s;
+}
+.tip-card:hover{
+  transform:translateY(-4px);
+  box-shadow:0 8px 24px rgba(26,110,245,0.12);
+  border-left-color:var(--blue-dark);
+}
+.tip-card:hover::after{transform:translate(8px,-8px);}
+.tip-icon{font-size:1.8rem;margin-bottom:10px;display:block;position:relative;z-index:1;}
+.tip-title{font-size:0.88rem;font-weight:800;color:var(--ink);margin-bottom:6px;position:relative;z-index:1;}
+.tip-desc{font-size:0.79rem;color:var(--ink3);line-height:1.65;position:relative;z-index:1;}
+.tip-num{
+  position:absolute;top:16px;right:18px;
+  font-size:0.65rem;font-family:'JetBrains Mono',monospace;
+  font-weight:700;color:var(--blue);opacity:0.5;
+  background:var(--blue-light);padding:2px 7px;border-radius:10px;
+}
+
+/* Disease-specific tip cards */
+.disease-tips-panel{display:none;animation:fadeInUp .3s ease;}
+.disease-tips-panel.active{display:block;}
+.dtip-header{
+  border-radius:var(--r3) var(--r3) 0 0;
+  padding:20px 24px;color:#fff;margin-bottom:0;
+  display:flex;align-items:center;gap:12px;
+}
+.dtip-title{font-size:1.1rem;font-weight:900;}
+.dtip-sub{font-size:0.78rem;opacity:.88;margin-top:3px;}
+.dtip-body{
+  background:var(--white);border:1px solid var(--border);border-top:none;
+  border-radius:0 0 var(--r3) var(--r3);
+  padding:20px 22px;margin-bottom:16px;
+}
+.dtip-list{list-style:none;}
+.dtip-item{
+  display:flex;align-items:flex-start;gap:14px;
+  padding:14px 0;border-bottom:1px solid var(--surface);
+  animation:fadeInUp .3s ease both;
+}
+.dtip-item:last-child{border-bottom:none;}
+.dtip-item-num{
+  width:28px;height:28px;border-radius:50%;
+  background:linear-gradient(135deg,var(--blue),#3b5bdb);
+  color:#fff;font-size:0.78rem;font-weight:800;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;margin-top:1px;
+  font-family:'JetBrains Mono',monospace;
+}
+.dtip-item-text{flex:1;}
+.dtip-item-title{font-size:0.86rem;font-weight:700;color:var(--ink);margin-bottom:3px;}
+.dtip-item-desc{font-size:0.79rem;color:var(--ink3);line-height:1.6;}
+
+/* ── REPORT UPLOAD AREA ── */
+.upload-zone{
+  border:2px dashed var(--border2);
+  border-radius:var(--r3);
+  padding:40px 24px;text-align:center;
+  background:var(--surface);
+  cursor:pointer;transition:all .25s cubic-bezier(.16,1,.3,1);
+  position:relative;overflow:hidden;
+}
+.upload-zone::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--blue-light),transparent 60%);
+  opacity:0;transition:opacity .25s;
+}
+.upload-zone:hover,.upload-zone.drag-over{
+  border-color:var(--blue);
+  background:var(--blue-light);
+}
+.upload-zone:hover::before,.upload-zone.drag-over::before{opacity:0.5;}
+.upload-icon{font-size:2.5rem;margin-bottom:12px;display:block;transition:transform .25s;}
+.upload-zone:hover .upload-icon{transform:translateY(-4px) scale(1.1);}
+.upload-title{font-size:0.95rem;font-weight:800;color:var(--ink);margin-bottom:6px;}
+.upload-sub{font-size:0.8rem;color:var(--ink3);}
+.upload-file-name{margin-top:12px;font-size:0.82rem;font-family:'JetBrains Mono',monospace;color:var(--blue);font-weight:600;}
+#pdfFileInput{display:none;}
+
+/* ── USER NAME INPUT (Full Analysis) ── */
+.user-name-banner{
+  background:linear-gradient(135deg,var(--purple-light),var(--blue-light));
+  border:1px solid rgba(124,58,237,0.2);
+  border-radius:var(--r3);padding:16px 20px;margin-bottom:16px;
+  display:flex;align-items:center;gap:12px;
+}
+.user-name-banner .unb-icon{font-size:1.5rem;}
+.user-name-banner input{
+  flex:1;background:transparent;border:none;outline:none;
+  font-family:'Manrope',sans-serif;font-size:0.95rem;font-weight:700;
+  color:var(--ink);
+}
+.user-name-banner input::placeholder{color:var(--ink3);font-weight:400;}
+
+/* ── DOWNLOAD PDF BTN ── */
+.btn-pdf{
+  background:linear-gradient(135deg,#dc2626,#9333ea);
+  color:#fff;padding:10px 20px;font-size:0.82rem;font-weight:700;
+  border-radius:var(--r2);border:none;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;
+  transition:all .2s cubic-bezier(.16,1,.3,1);
+  box-shadow:0 2px 8px rgba(220,38,38,0.25);
+}
+.btn-pdf:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(147,51,234,0.35);}
+.btn-pdf:active{transform:scale(.97);}
+
+/* ── RECORD LIST ── */
+.record-row{
+  background:var(--white);border:1px solid var(--border);border-radius:var(--r2);
+  padding:13px 18px;margin-bottom:8px;display:flex;align-items:center;gap:14px;
+  transition:all .2s cubic-bezier(.16,1,.3,1);
+}
+.record-row:hover{border-color:var(--blue);transform:translateX(4px);box-shadow:0 2px 12px rgba(26,110,245,0.08);}
+.rr-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.rr-main{flex:1;}
+.rr-id{font-family:'JetBrains Mono',monospace;font-size:0.67rem;color:var(--ink3);}
+.rr-diag{font-size:0.83rem;font-weight:700;color:var(--ink);}
+.rr-meta{font-size:0.71rem;color:var(--ink3);margin-top:2px;}
+.rr-risk{font-family:'JetBrains Mono',monospace;font-size:0.78rem;font-weight:800;}
+
+/* ── STATUS GRID ── */
+.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;}
+.component-chip{
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--green-light);color:#047857;
+  border-radius:5px;padding:5px 10px;
+  font-size:0.71rem;font-weight:700;margin:3px;
+  transition:transform .15s;
+}
+.component-chip:hover{transform:translateY(-1px);}
+.component-chip::before{content:'✓';}
+
+/* ── ERROR ── */
+.error-box{background:var(--red-light);border:1px solid #fca5a5;border-radius:var(--r2);padding:13px 18px;font-size:0.82rem;color:#991b1b;font-family:'JetBrains Mono',monospace;line-height:1.5;}
+
+/* ── BOOK REF ── */
+.book-ref{background:var(--purple-light);border:1px solid #c4b5fd;border-radius:var(--r2);padding:11px 14px;margin-bottom:6px;transition:transform .15s;}
+.book-ref:hover{transform:translateX(3px);}
+.book-ref-title{font-size:0.78rem;font-weight:700;color:#5b21b6;}
+.book-ref-page{font-family:'JetBrains Mono',monospace;font-size:0.67rem;color:#7c3aed;margin-top:2px;}
+.book-ref-preview{font-size:0.74rem;color:var(--ink3);margin-top:4px;line-height:1.5;}
+
+/* ── DISCLAIMER ── */
+.disclaimer{background:var(--amber-light);border:1px solid #fcd34d;border-radius:var(--r);padding:14px 18px;font-size:0.77rem;color:#92400e;line-height:1.65;margin-top:24px;}
+.disclaimer strong{font-weight:800;}
+
+hr.sep{border:none;border-top:1px solid var(--border);margin:20px 0;}
+
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* ── PAGE TRANSITION OVERLAY ── */
+.page-transition{
+  position:fixed;inset:0;z-index:999;
+  background:rgba(26,110,245,0.08);
+  pointer-events:none;opacity:0;
+  transition:opacity .2s;
+}
+.page-transition.flash{opacity:1;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .shell{grid-template-columns:1fr;}
+  .sidebar{
+    position:static;height:auto;
+    flex-direction:row;flex-wrap:wrap;
+    border-right:none;border-bottom:1px solid var(--border);
+    padding:10px 14px;gap:4px;overflow-x:auto;
+  }
+  .sidebar-label,.sb-stat-grid,.nav-divider{display:none;}
+  .nav-item{border-left:none;border-radius:var(--r2);border-bottom:3px solid transparent;padding:8px 14px;}
+  .nav-item.active{border-bottom-color:var(--blue);border-left:none;background:var(--blue-light);}
+  .grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}
+  .dx-metrics{grid-template-columns:1fr 1fr;}
+  .tips-grid{grid-template-columns:1fr;}
+}
+@media(max-width:520px){
+  .topbar{padding:0 14px;}
+  .tb-stat,.port-badge{display:none;}
+  .main{padding:16px;}
+  .tips-category-bar{gap:6px;}
+}
+
+/* stagger for tip cards */
+.tips-grid .tip-card:nth-child(1){animation-delay:.05s;}
+.tips-grid .tip-card:nth-child(2){animation-delay:.1s;}
+.tips-grid .tip-card:nth-child(3){animation-delay:.15s;}
+.tips-grid .tip-card:nth-child(4){animation-delay:.2s;}
+.tips-grid .tip-card:nth-child(5){animation-delay:.25s;}
+.tips-grid .tip-card:nth-child(6){animation-delay:.3s;}
+.tips-grid .tip-card:nth-child(7){animation-delay:.35s;}
+.tips-grid .tip-card:nth-child(8){animation-delay:.4s;}
+
+.dtip-item:nth-child(1){animation-delay:.05s;}
+.dtip-item:nth-child(2){animation-delay:.1s;}
+.dtip-item:nth-child(3){animation-delay:.15s;}
+.dtip-item:nth-child(4){animation-delay:.2s;}
+.dtip-item:nth-child(5){animation-delay:.25s;}
+</style>
+</head>
+<body>
+
+<div class="page-transition" id="pageTransition"></div>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="tb-left">
+    <div class="tb-logo">🏥</div>
+    <div>
+      <div class="tb-name">ATOMIC7023V57</div>
+    </div>
+    <div class="tb-tag">AI Health Assistant v7.0</div>
+  </div>
+  <div class="tb-right">
+    <div class="pulse-dot"></div>
+    <span class="online-label">ONLINE</span>
+    <span class="port-badge">:7230</span>
+    <div class="tb-stat">
+      <span class="val" id="navCount">0</span>
+      <span class="lbl">Records</span>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <span class="sidebar-label">Main</span>
+    <div class="nav-item active" data-panel="analyze" onclick="goto(this,'analyze')">
+      <span class="nav-icon">🔬</span> <span>Symptom Analysis</span>
+    </div>
+    <div class="nav-item" data-panel="comprehensive" onclick="goto(this,'comprehensive')">
+      <span class="nav-icon">🧬</span> <span>Full Analysis</span>
+    </div>
+    <div class="nav-item" data-panel="report" onclick="goto(this,'report')">
+      <span class="nav-icon">📄</span> <span>Report Analyzer</span>
+    </div>
+
+    <div class="nav-divider"></div>
+    <span class="sidebar-label">Reference</span>
+    <div class="nav-item" data-panel="diseases" onclick="goto(this,'diseases')">
+      <span class="nav-icon">📖</span> <span>Library</span>
+    </div>
+    <div class="nav-item" data-panel="tips" onclick="goto(this,'tips')">
+      <span class="nav-icon">💡</span> <span>Health Tips</span>
+    </div>
+
+    <div class="nav-divider"></div>
+    <span class="sidebar-label">Records</span>
+    <div class="nav-item" data-panel="records" onclick="goto(this,'records')">
+      <span class="nav-icon">🗂</span> <span>Patient Records</span>
+    </div>
+    <div class="nav-item" data-panel="status" onclick="goto(this,'status')">
+      <span class="nav-icon">⚙️</span> <span>System Status</span>
+    </div>
+
+    <div class="nav-divider"></div>
+    <div class="sb-stat-grid">
+      <div class="sb-stat"><div class="n" id="sbRecords">0</div><div class="l">Records</div></div>
+      <div class="sb-stat"><div class="n" id="sbBooks">0</div><div class="l">Books</div></div>
+      <div class="sb-stat"><div class="n">10</div><div class="l">Components</div></div>
+      <div class="sb-stat"><div class="n">11</div><div class="l">Diseases</div></div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- ═══════ PANEL: SYMPTOM ANALYSIS ═══════ -->
+    <div class="panel active" id="panel-analyze">
+      <div class="page-header">
+        <div class="breadcrumb">ATOMIC7023V57 / <span>Symptom Analysis</span></div>
+        <h1>Quick Symptom Analysis</h1>
+        <p>Enter your symptoms for an instant AI-powered health assessment</p>
+      </div>
+      <div class="grid-2" style="align-items:start;">
+        <div class="card">
+          <div class="card-title">
+            <div class="ct-icon" style="background:var(--blue-light);">🔍</div>
+            Patient Information
+          </div>
+          <div class="form-group">
+            <label class="form-label">Describe Your Symptoms</label>
+            <textarea class="form-textarea" id="symptoms" placeholder="Example: I have a persistent cough, mild fever around 38°C, body aches and fatigue for 3 days..."></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Age</label>
+              <input class="form-input" type="number" id="age" value="30" min="1" max="120">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Gender</label>
+              <select class="form-select" id="gender">
+                <option>Male</option><option>Female</option><option>Other</option><option>Not specified</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="analyzeNow()">🔬 Analyze Symptoms</button>
+          <button class="btn btn-secondary" onclick="goto(null,'comprehensive')">🧬 Run Full Analysis Instead</button>
+          <div class="loader" id="analyzeLoader">
+            <div class="loader-ring"></div>
+            <div class="loader-text">Running ATOMIC analysis engine...</div>
+            <div class="loader-steps" id="analyzeSteps"></div>
+          </div>
+        </div>
+        <div>
+          <div class="result-area" id="analyzeResult"></div>
+          <div class="card" id="analyzeHint" style="text-align:center;padding:40px 24px;">
+            <div style="font-size:2.5rem;margin-bottom:12px;">🩺</div>
+            <div style="font-size:0.92rem;font-weight:800;color:var(--ink);margin-bottom:8px;">Ready for Analysis</div>
+            <div style="font-size:0.8rem;color:var(--ink3);line-height:1.65;">Describe your symptoms on the left and click Analyze. Results include diagnosis, risk level, ICD codes, suggested tests, and treatment recommendations.</div>
+          </div>
+        </div>
+      </div>
+      <div class="disclaimer"><strong>⚠️ Medical Disclaimer:</strong> This AI system is for informational purposes only. It is NOT a substitute for professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare provider. In a medical emergency, call <strong>911 immediately</strong>.</div>
+    </div>
+
+    <!-- ═══════ PANEL: FULL ANALYSIS ═══════ -->
+    <div class="panel" id="panel-comprehensive">
+      <div class="page-header">
+        <div class="breadcrumb">ATOMIC7023V57 / <span>Full Analysis</span></div>
+        <h1>Comprehensive Medical Analysis</h1>
+        <p>Multi-component engine — symptoms, medications, history, book references, drug interactions</p>
+      </div>
+      <div class="grid-2" style="align-items:start;">
+        <div class="card">
+          <div class="card-title">
+            <div class="ct-icon" style="background:var(--purple-light);">🧬</div>
+            Full Patient Profile
+          </div>
+
+          <!-- USER NAME FIELD -->
+          <div class="user-name-banner">
+            <span class="unb-icon">👤</span>
+            <input type="text" id="patientName" placeholder="Enter Patient Name (for report)...">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Symptoms (comma-separated)</label>
+            <textarea class="form-textarea" id="sympFull" placeholder="fever, cough, headache, fatigue, body aches..."></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Age</label>
+              <input class="form-input" type="number" id="ageFull" value="30" min="1" max="120">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Gender</label>
+              <select class="form-select" id="genderFull">
+                <option>Male</option><option>Female</option><option>Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Current Medications (optional)</label>
+            <input class="form-input" id="medications" placeholder="Aspirin 75mg, Metformin 500mg...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Medical History (optional)</label>
+            <input class="form-input" id="medHistory" placeholder="Hypertension, Type 2 Diabetes...">
+          </div>
+          <button class="btn btn-primary" onclick="comprehensiveAnalysis()">🧬 Run Full Comprehensive Analysis</button>
+          <div class="loader" id="compLoader">
+            <div class="loader-ring"></div>
+            <div class="loader-text">Running 10-component analysis...</div>
+            <div class="loader-steps" id="compSteps"></div>
+          </div>
+        </div>
+        <div>
+          <div class="result-area" id="compResult"></div>
+          <div class="card" id="compHint" style="text-align:center;padding:40px 24px;">
+            <div style="font-size:2.5rem;margin-bottom:12px;">🧬</div>
+            <div style="font-size:0.92rem;font-weight:800;color:var(--ink);margin-bottom:8px;">10-Component Engine</div>
+            <div style="font-size:0.8rem;color:var(--ink3);line-height:1.65;">Runs symptom recognition, disease prediction, lab analysis, drug interaction checker, lifestyle planner, book references, ICD mapper, risk assessor, treatment validator, and health scorer simultaneously.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ PANEL: REPORT ANALYZER (PDF UPLOAD) ═══════ -->
+    <div class="panel" id="panel-report">
+      <div class="page-header">
+        <div class="breadcrumb">ATOMIC7023V57 / <span>Report Analyzer</span></div>
+        <h1>Medical Report Analyzer</h1>
+        <p>Upload a PDF medical report or paste text for AI-powered analysis</p>
+      </div>
+      <div class="grid-2" style="align-items:start;">
+        <div class="card">
+          <div class="card-title">
+            <div class="ct-icon" style="background:var(--amber-light);">📄</div>
+            Upload or Paste Medical Report
+          </div>
+
+          <!-- PDF UPLOAD ZONE -->
+          <div class="upload-zone" id="uploadZone" onclick="document.getElementById('pdfFileInput').click()" ondragover="onDragOver(event)" ondrop="onDrop(event)" ondragleave="onDragLeave(event)">
+            <span class="upload-icon">📋</span>
+            <div class="upload-title">Upload PDF Medical Report</div>
+            <div class="upload-sub">Click to browse or drag & drop your PDF here</div>
+            <div class="upload-file-name" id="uploadFileName"></div>
+          </div>
+          <input type="file" id="pdfFileInput" accept=".pdf,application/pdf" onchange="onFileSelect(event)">
+
+          <div style="display:flex;align-items:center;gap:10px;margin:14px 0;">
+            <hr style="flex:1;border:none;border-top:1px solid var(--border);">
+            <span style="font-size:0.75rem;color:var(--ink3);font-weight:600;">OR</span>
+            <hr style="flex:1;border:none;border-top:1px solid var(--border);">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Paste Report Text</label>
+            <textarea class="form-textarea" id="reportText" style="min-height:150px;" placeholder="Patient: 45y/o Male&#10;Chief Complaint: Persistent cough, shortness of breath...&#10;&#10;Paste your full medical report, lab results, or clinical notes here."></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="analyzeReport()">📊 Analyze Medical Report</button>
+          <div style="margin-top:10px;padding:10px 14px;background:var(--amber-light);border-radius:var(--r2);font-size:0.75rem;color:#92400e;line-height:1.5;">
+            ⚠️ PDF text will be extracted and analyzed. Requires OpenAI API key on server for deep AI analysis.
+          </div>
+          <div class="loader" id="reportLoader">
+            <div class="loader-ring"></div>
+            <div class="loader-text">Analyzing medical report...</div>
+          </div>
+        </div>
+        <div>
+          <div class="result-area" id="reportResult"></div>
+          <div class="card" id="reportHint" style="text-align:center;padding:40px 24px;">
+            <div style="font-size:2.5rem;margin-bottom:12px;">📋</div>
+            <div style="font-size:0.92rem;font-weight:800;color:var(--ink);margin-bottom:8px;">AI-Powered Report Analysis</div>
+            <div style="font-size:0.8rem;color:var(--ink3);line-height:1.65;">Upload a PDF or paste lab reports, discharge summaries, or doctor's notes. Extracts diagnoses, symptoms, risk levels, and treatment recommendations.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ PANEL: LIBRARY (renamed from Disease Library) ═══════ -->
+    <div class="panel" id="panel-diseases">
+      <div class="page-header">
+        <div class="breadcrumb">ATOMIC7023V57 / <span>Library</span></div>
+        <h1>Medical Library</h1>
+        <p>Detailed information on common conditions — risk factors, complications, treatments, lifestyle</p>
+      </div>
+      <div class="grid-2" style="align-items:start;gap:18px;">
+        <div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px;">
+              <div class="ct-icon" style="background:var(--green-light);">📖</div>
+              Select a Condition
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="disease-btn" onclick="getDiseaseInfo('diabetes',this)">
+                <span class="disease-btn-icon">🩺</span>
+                <div><div class="disease-btn-label">Diabetes Mellitus</div><div class="disease-btn-sub">Metabolic · ICD E11.9</div></div>
+              </div>
+              <div class="disease-btn" onclick="getDiseaseInfo('hypertension',this)">
+                <span class="disease-btn-icon">💓</span>
+                <div><div class="disease-btn-label">Hypertension</div><div class="disease-btn-sub">Cardiovascular · ICD I10</div></div>
+              </div>
+              <div class="disease-btn" onclick="getDiseaseInfo('asthma',this)">
+                <span class="disease-btn-icon">💨</span>
+                <div><div class="disease-btn-label">Asthma</div><div class="disease-btn-sub">Respiratory · ICD J45.9</div></div>
+              </div>
+              <div class="disease-btn" onclick="getDiseaseInfo('fever',this)">
+                <span class="disease-btn-icon">🌡️</span>
+                <div><div class="disease-btn-label">Fever / Infection</div><div class="disease-btn-sub">Infection · ICD R50.9</div></div>
+              </div>
+              <div class="disease-btn" onclick="getDiseaseInfo('chest pain',this)">
+                <span class="disease-btn-icon">❤️</span>
+                <div><div class="disease-btn-label">Chest Pain</div><div class="disease-btn-sub">Cardiac Emergency · ICD R07.9</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div id="diseaseResult">
+            <div class="card" style="text-align:center;padding:52px 24px;">
+              <div style="font-size:2.8rem;margin-bottom:14px;">📖</div>
+              <div style="font-size:0.92rem;font-weight:800;color:var(--ink);margin-bottom:6px;">Select a condition</div>
+              <div style="font-size:0.8rem;color:var(--ink3);">Click any condition on the left to view full clinical details</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ PANEL: HEALTH TIPS ═══════ -->
+    <div class="panel" id="panel-tips">
+      <div class="page-header">
+        <div class="breadcrumb">ATOMIC7023V57 / <span>Health Tips</span></div>
+        <h1>Health &amp; Wellness Tips</h1>
+        <p>Evidence-based preventive health guidance — select a category below</p>
+      </div>
+
+      <!-- Category buttons -->
+      <div class="tips-category-bar">
+        <button class="tips-cat-btn active" onclick="showTipsCategory('general',this)"><span class="tci">💡</span> General</button>
+        <button class="tips-cat-btn" onclick="showTipsCategory('diabetes',this)"><span class="tci">🩺</span> Diabetes</button>
+        <button class="tips-cat-btn" onclick="showTipsCategory('hypertension',this)"><span class="tci">💓</span> Hypertension</button>
+        <button class="tips-cat-btn" onclick="showTipsCategory('asthma',this)"><span class="tci">💨</span> Asthma</button>
+        <button class="tips-cat-btn" onclick="showTipsCategory('fever',this)"><span class="tci">🌡️</span> Fever</button>
+        <button class="tips-cat-btn" onclick="showTipsCategory('chest',this)"><span class="tci">❤️</span> Chest Pain</button>
+      </div>
+
+      <!-- General tips -->
+      <div class="disease-tips-panel active" id="tips-general">
+        <div class="tips-grid" id="tipsContent">
+          <!-- Loaded dynamically -->
+          <div class="tip-card"><span class="tip-icon">💧</span><div class="tip-num">#1</div><div class="tip-title">Stay Hydrated</div><div class="tip-desc">Aim for 8–10 glasses of water daily. Dehydration causes headaches, fatigue, and impairs cognition. Start your morning with a large glass of water.</div></div>
+          <div class="tip-card"><span class="tip-icon">🏃</span><div class="tip-num">#2</div><div class="tip-title">Exercise Regularly</div><div class="tip-desc">150 min/week of moderate aerobic activity reduces diabetes, heart disease, and depression risk. Even a 20-minute daily walk makes a measurable difference.</div></div>
+          <div class="tip-card"><span class="tip-icon">😴</span><div class="tip-num">#3</div><div class="tip-title">Prioritise Sleep</div><div class="tip-desc">7–9 hours nightly. Poor sleep raises cortisol, suppresses immunity, and impairs memory consolidation. Keep a consistent sleep and wake schedule.</div></div>
+          <div class="tip-card"><span class="tip-icon">🥦</span><div class="tip-num">#4</div><div class="tip-title">Eat Real Food</div><div class="tip-desc">Fill half your plate with vegetables and fruit every meal. Diversity in plants equals a better gut microbiome and stronger immunity.</div></div>
+          <div class="tip-card"><span class="tip-icon">🧘</span><div class="tip-num">#5</div><div class="tip-title">Manage Stress</div><div class="tip-desc">10 minutes of daily deep breathing or meditation measurably lowers blood pressure and anxiety. Chronic stress is a major disease driver.</div></div>
+          <div class="tip-card"><span class="tip-icon">🚭</span><div class="tip-num">#6</div><div class="tip-title">Quit Smoking</div><div class="tip-desc">Smoking damages every organ. Quitting at any age immediately begins reversing the damage — lung function improves within weeks.</div></div>
+          <div class="tip-card"><span class="tip-icon">☀️</span><div class="tip-num">#7</div><div class="tip-title">Morning Sunlight</div><div class="tip-desc">15–20 min of sunlight before 10am regulates circadian rhythm, boosts Vitamin D and serotonin production naturally.</div></div>
+          <div class="tip-card"><span class="tip-icon">🩺</span><div class="tip-num">#8</div><div class="tip-title">Regular Checkups</div><div class="tip-desc">Annual blood work catches silent conditions. Diabetes and hypertension often have zero symptoms until advanced. Early detection saves lives.</div></div>
+        </div>
+      </div>
+
+      <!-- Diabetes Tips -->
+      <div class="disease-tips-panel" id="tips-diabetes">
+        <div class="dtip-header" style="background:linear-gradient(135deg,#12a05a,#059669);">
+          <span style="font-size:1.8rem;">🩺</span>
+          <div><div class="dtip-title">Diabetes Mellitus — Top 5 Health Tips</div><div class="dtip-sub">Type 2 Diabetes Management · ICD E11.9</div></div>
+        </div>
+        <div class="dtip-body">
+          <ul class="dtip-list">
+            <li class="dtip-item"><div class="dtip-item-num">1</div><div class="dtip-item-text"><div class="dtip-item-title">Monitor Blood Sugar Daily</div><div class="dtip-item-desc">Check fasting glucose every morning and post-meal levels 2 hours after eating. Keep a log to identify patterns. Target fasting glucose: 80–130 mg/dL and HbA1c below 7%.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">2</div><div class="dtip-item-text"><div class="dtip-item-title">Follow a Low-GI Diet</div><div class="dtip-item-desc">Choose low glycaemic index foods — whole grains, legumes, non-starchy vegetables. Avoid refined carbohydrates, sugary drinks, and white rice. Eat at regular meal times to stabilise glucose.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">3</div><div class="dtip-item-text"><div class="dtip-item-title">Exercise for Insulin Sensitivity</div><div class="dtip-item-desc">30 minutes of brisk walking, cycling or swimming daily increases insulin sensitivity. Resistance training twice weekly further improves glucose uptake in muscle cells.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">4</div><div class="dtip-item-text"><div class="dtip-item-title">Take Medications as Prescribed</div><div class="dtip-item-desc">Never skip Metformin or insulin doses. Set phone reminders. Bring your medication list to every appointment. Report side effects (nausea, hypoglycaemia) to your doctor promptly.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">5</div><div class="dtip-item-text"><div class="dtip-item-title">Protect Your Feet &amp; Eyes</div><div class="dtip-item-desc">Inspect feet daily for sores or numbness — diabetic neuropathy can mask pain. Get annual eye exams to detect diabetic retinopathy early. Kidney function (eGFR) should also be checked annually.</div></div></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Hypertension Tips -->
+      <div class="disease-tips-panel" id="tips-hypertension">
+        <div class="dtip-header" style="background:linear-gradient(135deg,#dc2626,#b91c1c);">
+          <span style="font-size:1.8rem;">💓</span>
+          <div><div class="dtip-title">Hypertension — Top 5 Health Tips</div><div class="dtip-sub">High Blood Pressure Management · ICD I10</div></div>
+        </div>
+        <div class="dtip-body">
+          <ul class="dtip-list">
+            <li class="dtip-item"><div class="dtip-item-num">1</div><div class="dtip-item-text"><div class="dtip-item-title">Reduce Sodium Intake</div><div class="dtip-item-desc">Keep daily sodium below 1,500–2,000mg. Avoid processed foods, canned soups, salty snacks, and fast food. Use herbs and spices instead of salt when cooking. Read nutrition labels.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">2</div><div class="dtip-item-text"><div class="dtip-item-title">Follow the DASH Diet</div><div class="dtip-item-desc">The DASH (Dietary Approaches to Stop Hypertension) diet — rich in potassium, magnesium, and calcium — can lower systolic BP by 8–14 mmHg. Include bananas, spinach, low-fat dairy, nuts, and beans.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">3</div><div class="dtip-item-text"><div class="dtip-item-title">Exercise 150 Minutes Per Week</div><div class="dtip-item-desc">Regular aerobic exercise (walking, swimming, cycling) lowers resting BP by 5–8 mmHg. Exercise strengthens the heart, allowing it to pump more efficiently with less effort.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">4</div><div class="dtip-item-text"><div class="dtip-item-title">Limit Alcohol &amp; Quit Smoking</div><div class="dtip-item-desc">Alcohol raises BP — limit to one drink/day for women, two for men. Nicotine immediately spikes BP and damages arterial walls. Quitting smoking is one of the most impactful BP interventions.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">5</div><div class="dtip-item-text"><div class="dtip-item-title">Take BP Medications Consistently</div><div class="dtip-item-desc">Never stop Amlodipine, Lisinopril, or other antihypertensives without consulting your doctor — abrupt cessation can cause a hypertensive crisis. Check your BP at home twice daily and log readings.</div></div></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Asthma Tips -->
+      <div class="disease-tips-panel" id="tips-asthma">
+        <div class="dtip-header" style="background:linear-gradient(135deg,#0891b2,#0e7490);">
+          <span style="font-size:1.8rem;">💨</span>
+          <div><div class="dtip-title">Asthma — Top 5 Health Tips</div><div class="dtip-sub">Chronic Airway Management · ICD J45.9</div></div>
+        </div>
+        <div class="dtip-body">
+          <ul class="dtip-list">
+            <li class="dtip-item"><div class="dtip-item-num">1</div><div class="dtip-item-text"><div class="dtip-item-title">Master Your Inhaler Technique</div><div class="dtip-item-desc">Incorrect inhaler use is the leading cause of poor asthma control. Use a spacer device for better lung delivery. Practice the shake–exhale–inhale–hold technique at every pharmacy visit.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">2</div><div class="dtip-item-text"><div class="dtip-item-title">Identify &amp; Avoid Triggers</div><div class="dtip-item-desc">Common triggers: dust mites, pet dander, pollen, cold air, smoke, strong odours, and exercise. Use a HEPA air purifier. Wash bedding weekly in hot water. Monitor pollen counts before going outdoors.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">3</div><div class="dtip-item-text"><div class="dtip-item-title">Keep a Written Asthma Action Plan</div><div class="dtip-item-desc">Work with your doctor to create a personalised action plan covering green (well-controlled), yellow (caution), and red (emergency) zones based on your symptoms and peak flow readings.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">4</div><div class="dtip-item-text"><div class="dtip-item-title">Get Annual Flu &amp; Pneumonia Vaccines</div><div class="dtip-item-desc">Respiratory infections are a major asthma trigger. Annual influenza vaccination significantly reduces asthma exacerbation hospitalisations. Discuss pneumococcal vaccination with your doctor.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">5</div><div class="dtip-item-text"><div class="dtip-item-title">Monitor Peak Flow Daily</div><div class="dtip-item-desc">A peak flow meter measures how well air moves out of your lungs. Morning readings below 80% of your personal best are a warning sign. Track values weekly to detect worsening before symptoms appear.</div></div></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Fever Tips -->
+      <div class="disease-tips-panel" id="tips-fever">
+        <div class="dtip-header" style="background:linear-gradient(135deg,#d97706,#b45309);">
+          <span style="font-size:1.8rem;">🌡️</span>
+          <div><div class="dtip-title">Fever / Infection — Top 5 Health Tips</div><div class="dtip-sub">Febrile Illness Management · ICD R50.9</div></div>
+        </div>
+        <div class="dtip-body">
+          <ul class="dtip-list">
+            <li class="dtip-item"><div class="dtip-item-num">1</div><div class="dtip-item-text"><div class="dtip-item-title">Rest &amp; Aggressively Hydrate</div><div class="dtip-item-desc">Fever increases fluid and calorie demands. Drink water, oral rehydration salts, or clear broth every hour. Bed rest allows the immune system to direct energy toward fighting the infection.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">2</div><div class="dtip-item-text"><div class="dtip-item-title">Use Antipyretics Correctly</div><div class="dtip-item-desc">Paracetamol (500–1000mg every 4–6h, max 4g/day) or Ibuprofen (400mg every 8h with food) reduces fever. Do not double-dose or combine without medical guidance. Avoid Aspirin in children.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">3</div><div class="dtip-item-text"><div class="dtip-item-title">Monitor Temperature &amp; Seek Help</div><div class="dtip-item-desc">Take temperature every 4 hours. Seek emergency care if fever exceeds 39.5°C in adults, doesn't respond to medication after 48h, or is accompanied by stiff neck, rash, or confusion.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">4</div><div class="dtip-item-text"><div class="dtip-item-title">Prevent Spread with Hand Hygiene</div><div class="dtip-item-desc">Wash hands with soap for 20 seconds after coughing, sneezing, or touching your face. Use hand sanitiser when soap isn't available. Wear a mask in shared spaces to protect others.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">5</div><div class="dtip-item-text"><div class="dtip-item-title">Cool Compress — Correct Way</div><div class="dtip-item-desc">A lukewarm (not ice cold) damp cloth on the forehead, neck, and armpits can help lower body temperature. Avoid alcohol rubs — they are absorbed through the skin and can be toxic.</div></div></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Chest Pain Tips -->
+      <div class="disease-tips-panel" id="tips-chest">
+        <div class="dtip-header" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);">
+          <span style="font-size:1.8rem;">❤️</span>
+          <div><div class="dtip-title">Chest Pain — Top 5 Health Tips</div><div class="dtip-sub">Cardiac Awareness &amp; Prevention · ICD R07.9</div></div>
+        </div>
+        <div class="dtip-body">
+          <ul class="dtip-list">
+            <li class="dtip-item"><div class="dtip-item-num" style="background:linear-gradient(135deg,#dc2626,#b91c1c);">!</div><div class="dtip-item-text"><div class="dtip-item-title" style="color:#dc2626;">EMERGENCY FIRST: Know When to Call 911</div><div class="dtip-item-desc">New chest pain — especially with sweating, left arm pain, jaw pain, shortness of breath, or nausea — is a medical emergency. Call 911 immediately. Do not drive yourself to hospital. Chew 300mg Aspirin if not allergic while waiting.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">2</div><div class="dtip-item-text"><div class="dtip-item-title">Adopt a Heart-Healthy Diet</div><div class="dtip-item-desc">Mediterranean diet reduces major cardiac events by 30%. Include olive oil, fatty fish, nuts, legumes, whole grains, and abundant vegetables. Minimise trans fats, red meat, and ultra-processed food.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">3</div><div class="dtip-item-text"><div class="dtip-item-title">Control All Cardiac Risk Factors</div><div class="dtip-item-desc">Manage BP (below 130/80), LDL cholesterol (below 2.6 mmol/L), blood glucose, and BMI. These four factors account for 90% of preventable heart attacks. Annual cardiac risk assessment is essential.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">4</div><div class="dtip-item-text"><div class="dtip-item-title">Learn Cardiopulmonary Resuscitation (CPR)</div><div class="dtip-item-desc">Bystander CPR doubles survival from out-of-hospital cardiac arrest. Enrol in a certified CPR course. If a person collapses and is unresponsive, call 911 and start chest compressions at 100–120/min.</div></div></li>
+            <li class="dtip-item"><div class="dtip-item-num">5</div><div class="dtip-item-text"><div class="dtip-item-title">Quit Smoking &amp; Manage Stress</div><div class="dtip-item-desc">Smoking doubles cardiac risk; quitting cuts it within 1 year. Chronic stress raises cortisol and adrenaline, directly straining the heart. Regular mindfulness, adequate sleep, and social connection are cardioprotective.</div></div></li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ═══════ PANEL: RECORDS ═══════ -->
+    <div class="panel" id="panel-records">
+      <div class="page-header">
+        <div class="breadcrumb">ATOMIC7023V57 / <span>Patient Records</span></div>
+        <h1>Patient Records</h1>
+        <p>Analysis history from this session — stored in SQLite database</p>
+      </div>
+      <div class="card" style="margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:0.86rem;font-weight:700;color:var(--ink);">Session Records</span>
+          <button class="btn btn-ghost btn-sm" onclick="loadRecords()">↻ Refresh</button>
+        </div>
+      </div>
+      <div id="recordsList">
+        <div style="text-align:center;padding:32px;color:var(--ink3);font-size:0.85rem;">Click Refresh to load records</div>
+      </div>
+    </div>
+
+    <!-- ═══════ PANEL: SYSTEM STATUS ═══════ -->
+    <div class="panel" id="panel-status">
+      <div class="page-header">
+        <div class="breadcrumb">ATOMIC7023V57 / <span>System Status</span></div>
+        <h1>System Status</h1>
+        <p>Live server health — port 7230 — all active components</p>
+      </div>
+      <div class="grid-4" style="margin-bottom:18px;" id="statusMetrics">
+        <div class="metric blue"><div class="m-val">—</div><div class="m-lbl">Version</div></div>
+        <div class="metric green"><div class="m-val">—</div><div class="m-lbl">Books Scanned</div></div>
+        <div class="metric purple"><div class="m-val">—</div><div class="m-lbl">Diseases DB</div></div>
+        <div class="metric amber"><div class="m-val">—</div><div class="m-lbl">Analyses Done</div></div>
+      </div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title" style="margin-bottom:14px;"><div class="ct-icon" style="background:var(--green-light);">✅</div>Active Components</div>
+        <div id="componentsList" style="color:var(--ink3);font-size:0.82rem;">Loading...</div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px;"><div class="ct-icon" style="background:var(--blue-light);">🔌</div>API Endpoints Active</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" id="apiStatus">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--ink3);">Loading...</div>
+        </div>
+      </div>
+      <button class="btn btn-secondary" style="margin-top:14px;width:auto;padding:10px 20px;" onclick="loadSystemStatus()">↻ Refresh Status</button>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ─────────────────────────────────────────────
+   NAVIGATION with page transition animation
+───────────────────────────────────────────── */
+function goto(el, panelId) {
+  const overlay = document.getElementById('pageTransition');
+  overlay.classList.add('flash');
+  setTimeout(() => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    if (el) el.classList.add('active');
+    else document.querySelector(`[data-panel="${panelId}"]`)?.classList.add('active');
+    const panel = document.getElementById('panel-' + panelId);
+    if (panel) panel.classList.add('active');
+    overlay.classList.remove('flash');
+    window.scrollTo({top:0, behavior:'smooth'});
+  }, 120);
+}
+
+/* ─── HEALTH TIPS CATEGORY SWITCHING ─── */
+function showTipsCategory(cat, btn) {
+  document.querySelectorAll('.disease-tips-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tips-cat-btn').forEach(b => b.classList.remove('active'));
+  const panel = document.getElementById('tips-' + cat);
+  if (panel) panel.classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+/* ─── LOADER ─── */
+const STEPS = [
+  '→ Initializing ATOMIC engine',
+  '→ Loading disease database',
+  '→ Running symptom recognition',
+  '→ Calculating risk vectors',
+  '→ Checking drug interactions',
+  '→ Querying book references',
+  '→ Generating AI assessment',
+];
+function showLoader(id, stepsId) {
+  document.getElementById(id).classList.add('show');
+  if (!stepsId) return;
+  const el = document.getElementById(stepsId);
+  el.innerHTML = '';
+  STEPS.forEach((s, i) => {
+    const d = document.createElement('div');
+    d.className = 'loader-step';
+    d.style.animationDelay = (i * 0.25) + 's';
+    d.textContent = s;
+    el.appendChild(d);
+  });
+}
+function hideLoader(id) { document.getElementById(id).classList.remove('show'); }
+
+function showResult(areaId, hintId, html) {
+  const area = document.getElementById(areaId);
+  const hint = document.getElementById(hintId);
+  area.innerHTML = html;
+  area.classList.add('show');
+  if (hint) hint.style.display = 'none';
+}
+
+function riskClass(level) {
+  const m = { CRITICAL:'critical', HIGH:'high', MODERATE:'moderate', LOW:'low' };
+  return m[(level||'').toUpperCase()] || 'moderate';
+}
+function riskDotColor(level) {
+  const m = { CRITICAL:'#dc2626', HIGH:'#d97706', MODERATE:'#0891b2', LOW:'#12a05a' };
+  return m[(level||'').toUpperCase()] || '#0891b2';
+}
+
+/* ─── BUILD DIAGNOSIS BLOCK ─── */
+function buildDiagnosisBlock(data, patientName) {
+  if (data.emergency) {
+    return `<div class="emergency-banner">
+      <div class="emerg-title">🚨 MEDICAL EMERGENCY</div>
+      <div class="emerg-sub">${data.action || data.message || 'Seek emergency care immediately'}</div>
+      <a href="tel:911" class="emerg-call">📞 CALL 911 NOW</a>
+    </div>`;
+  }
+  const diag      = data.diagnosis || {};
+  const primary   = typeof diag === 'string' ? diag : (diag.primary || 'General Health Concern');
+  const desc      = diag.description || data.description || '';
+  const icd       = diag.icd_code || data.icd_code || 'N/A';
+  const riskScore = diag.risk_score ?? data.risk_score ?? 0;
+  const riskLevel = (diag.risk_level || data.severity || 'MODERATE').toUpperCase();
+  const conf      = diag.confidence ?? data.confidence ?? 0;
+  const recId     = data.record_id || data.analysis_id || '';
+  const healthScore = data.health_score || Math.round((1 - riskScore) * 100);
+  const rc = riskClass(riskLevel);
+  const pct = (riskScore * 100).toFixed(1);
+  const confPct = (conf * 100).toFixed(1);
+  const tests    = data.suggested_tests || data.clinical?.suggested_tests || [];
+  const drugs    = data.suggested_drugs || data.clinical?.suggested_drugs || [];
+  const treats   = data.treatments || data.clinical?.treatments || [];
+  const prevention = data.prevention || data.clinical?.prevention || [];
+  const recs     = data.recommendations || [];
+  const comps    = data.components_used || [];
+  const bookRefs = data.book_references || {};
+  const allRefs  = [...(bookRefs.disease||[]),...(bookRefs.symptoms||[]),...(Array.isArray(bookRefs)?bookRefs:[])];
+
+  const nameHtml = patientName ? `<div style="font-size:0.78rem;opacity:0.85;margin-top:4px;">👤 Patient: <strong>${patientName}</strong></div>` : '';
+
+  let html = `
+  <div class="dx-header ${rc}">
+    <div>
+      ${nameHtml}
+      <div class="dx-primary">${primary}</div>
+      ${desc ? `<div class="dx-desc">${desc}</div>` : ''}
+    </div>
+    <div class="dx-icd">ICD ${icd}</div>
+  </div>
+  <div class="dx-body">
+    <div class="dx-metrics">
+      <div class="dx-metric"><div class="v">${pct}%</div><div class="l">Risk Score</div></div>
+      <div class="dx-metric"><div class="v">${confPct}%</div><div class="l">Confidence</div></div>
+      <div class="dx-metric"><div class="v">${healthScore}</div><div class="l">Health Score</div></div>
+      <div class="dx-metric"><div class="v">${riskLevel}</div><div class="l">Severity</div></div>
+    </div>
+    <div class="risk-bar-wrap risk-${rc}">
+      <div class="risk-bar-label"><span>Risk Level</span><span>${riskLevel}</span></div>
+      <div class="risk-bar-track"><div class="risk-bar-fill" id="riskBarFill" style="width:0%"></div></div>
+    </div>`;
+
+  if (tests.length)      html += `<div class="dx-section"><div class="dx-section-title">Suggested Tests</div><div class="tag-row">${tests.map(t=>`<span class="tag tag-blue">${t}</span>`).join('')}</div></div>`;
+  if (drugs.length)      html += `<div class="dx-section"><div class="dx-section-title">Medications</div><div class="tag-row">${drugs.map(d=>`<span class="tag tag-amber">${d}</span>`).join('')}</div></div>`;
+  if (treats.length)     html += `<div class="dx-section"><div class="dx-section-title">Treatment Options</div><div class="tag-row">${treats.map(t=>`<span class="tag tag-green">${t}</span>`).join('')}</div></div>`;
+  if (prevention.length) html += `<div class="dx-section"><div class="dx-section-title">Prevention</div><ul class="rec-list">${prevention.map(p=>`<li>${p}</li>`).join('')}</ul></div>`;
+  if (recs.length)       html += `<div class="dx-section"><div class="dx-section-title">Recommendations</div><ul class="rec-list">${recs.map(r=>`<li>${r}</li>`).join('')}</ul></div>`;
+  if (allRefs.length)    html += `<div class="dx-section"><div class="dx-section-title">Medical Book References (${allRefs.length})</div>${allRefs.map(r=>`<div class="book-ref"><div class="book-ref-title">📖 ${r.book}</div><div class="book-ref-page">Page ${r.page}</div>${r.preview?`<div class="book-ref-preview">${r.preview.slice(0,120)}...</div>`:''}</div>`).join('')}</div>`;
+  if (comps.length)      html += `<div class="dx-section"><div class="dx-section-title">Components Used</div><div>${comps.map(c=>`<span class="component-chip">${c}</span>`).join('')}</div></div>`;
+
+  // Download PDF + JSON buttons
+  if (recId) {
+    html += `<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:0.67rem;color:var(--ink3);">ID: ${recId}</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-pdf" onclick="downloadReportPDF('${recId}','${patientName||'Patient'}','${primary}','${riskLevel}','${pct}','${confPct}','${healthScore}')">📥 Download PDF</button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadReport('${recId}')">⬇ JSON</button>
+      </div>
+    </div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+/* ─── PDF DOWNLOAD ─── */
+function downloadReportPDF(recId, patientName, diagnosis, riskLevel, riskPct, confPct, healthScore) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+
+  // Header bar
+  doc.setFillColor(26, 110, 245);
+  doc.rect(0, 0, 210, 32, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(16);
+  doc.text('ATOMIC7023V57 — AI Health Report', 14, 13);
+  doc.setFontSize(9);
+  doc.setFont('helvetica','normal');
+  doc.text('AI Health Assistant v7.0 | Port 7230', 14, 20);
+  doc.text(new Date().toLocaleString(), 14, 26);
+
+  // Patient name
+  doc.setTextColor(15,25,35);
+  doc.setFontSize(14);
+  doc.setFont('helvetica','bold');
+  doc.text('Patient: ' + (patientName || 'Not specified'), 14, 45);
+
+  doc.setFontSize(10);
+  doc.setFont('helvetica','normal');
+  doc.setTextColor(60,74,90);
+  doc.text('Report ID: ' + recId, 14, 52);
+
+  // Divider
+  doc.setDrawColor(221,227,234);
+  doc.line(14, 56, 196, 56);
+
+  // Diagnosis block
+  doc.setFontSize(13);
+  doc.setFont('helvetica','bold');
+  doc.setTextColor(15,25,35);
+  doc.text('Diagnosis: ' + diagnosis, 14, 64);
+
+  // Metrics
+  doc.setFontSize(10);
+  doc.setFont('helvetica','normal');
+  doc.setTextColor(60,74,90);
+  const metrics = [
+    ['Risk Score', riskPct + '%'],
+    ['Confidence', confPct + '%'],
+    ['Health Score', healthScore],
+    ['Severity', riskLevel],
+  ];
+  let mx = 14;
+  metrics.forEach(([label, val]) => {
+    doc.setFillColor(238,241,246);
+    doc.roundedRect(mx, 70, 42, 18, 3, 3, 'F');
+    doc.setFontSize(12);
+    doc.setFont('helvetica','bold');
+    doc.setTextColor(15,25,35);
+    doc.text(String(val), mx + 21, 78, {align:'center'});
+    doc.setFontSize(7);
+    doc.setFont('helvetica','normal');
+    doc.setTextColor(120,143,160);
+    doc.text(label.toUpperCase(), mx + 21, 84, {align:'center'});
+    mx += 46;
+  });
+
+  // Disclaimer
+  doc.setFillColor(254,243,199);
+  doc.rect(14, 96, 182, 14, 'F');
+  doc.setFontSize(8);
+  doc.setFont('helvetica','bold');
+  doc.setTextColor(146,64,14);
+  doc.text('⚠ Medical Disclaimer: This AI report is for informational purposes ONLY.', 17, 102);
+  doc.setFont('helvetica','normal');
+  doc.text('Always consult a licensed healthcare professional. In emergencies, call 911.', 17, 107);
+
+  // Footer
+  doc.setTextColor(120,143,160);
+  doc.setFontSize(8);
+  doc.text('Generated by ATOMIC7023V57 AI Health Assistant', 14, 288);
+  doc.text('Page 1', 196, 288, {align:'right'});
+
+  doc.save('ATOMIC_Report_' + recId + '.pdf');
+}
+
+/* ─── JSON DOWNLOAD ─── */
+async function downloadReport(id) {
+  const a = document.createElement('a');
+  a.href = `/api/v7/download-report/${id}`;
+  a.download = `${id}.json`;
+  a.click();
+}
+
+/* ─── ANALYZE NOW (v2) ─── */
+async function analyzeNow() {
+  const symptoms = document.getElementById('symptoms').value.trim();
+  const age = document.getElementById('age').value;
+  const gender = document.getElementById('gender').value;
+  if (!symptoms) { alert('Please describe your symptoms'); return; }
+  showLoader('analyzeLoader','analyzeSteps');
+  try {
+    const res = await fetch('/api/v2/diagnose', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ symptoms, age:parseInt(age), gender })
+    });
+    const data = await res.json();
+    hideLoader('analyzeLoader');
+    if (data.success) {
+      showResult('analyzeResult','analyzeHint', buildDiagnosisBlock(data, ''));
+      setTimeout(() => { const b=document.getElementById('riskBarFill'); if(b) b.style.width=((data.diagnosis?.risk_score||0)*100)+'%'; }, 150);
+      updateCounters();
+    } else {
+      showResult('analyzeResult','analyzeHint', `<div class="error-box">Error: ${data.error}</div>`);
+    }
+  } catch(e) {
+    hideLoader('analyzeLoader');
+    showResult('analyzeResult','analyzeHint', `<div class="error-box">Network error: ${e.message}<br>Is the server running on port 7230?</div>`);
+  }
+}
+
+/* ─── COMPREHENSIVE ─── */
+async function comprehensiveAnalysis() {
+  const symptoms = document.getElementById('sympFull').value.trim();
+  const patientName = document.getElementById('patientName').value.trim();
+  if (!symptoms) { alert('Please describe your symptoms'); return; }
+  const age = document.getElementById('ageFull').value;
+  const gender = document.getElementById('genderFull').value;
+  const meds = document.getElementById('medications').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const hist = document.getElementById('medHistory').value.split(',').map(s=>s.trim()).filter(Boolean);
+  showLoader('compLoader','compSteps');
+  try {
+    const res = await fetch('/api/combined/full-analysis', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ symptoms, age:parseInt(age), gender, medications:meds, medical_history:hist })
+    });
+    const data = await res.json();
+    hideLoader('compLoader');
+    if (data.success) {
+      const flat = {
+        ...data,
+        diagnosis: data.diagnosis,
+        risk_score: data.diagnosis?.risk_score,
+        confidence: data.diagnosis?.confidence,
+        health_score: data.diagnosis?.health_score,
+        icd_code: data.diagnosis?.icd_code,
+        description: data.diagnosis?.description,
+        treatments: data.clinical?.treatments,
+        prevention: data.clinical?.prevention || [],
+        suggested_tests: data.clinical?.suggested_tests,
+        suggested_drugs: data.clinical?.suggested_drugs,
+        book_references: data.book_references,
+        recommendations: data.recommendations,
+        components_used: data.ai_analysis ? [`${data.ai_analysis.components_used} components activated`] : [],
+        record_id: data.analysis_id,
+      };
+      showResult('compResult','compHint', buildDiagnosisBlock(flat, patientName));
+      setTimeout(() => { const b=document.getElementById('riskBarFill'); if(b) b.style.width=((data.diagnosis?.risk_score||0.5)*100)+'%'; }, 150);
+      updateCounters();
+    } else {
+      showResult('compResult','compHint', `<div class="error-box">Error: ${data.error}</div>`);
+    }
+  } catch(e) {
+    hideLoader('compLoader');
+    showResult('compResult','compHint', `<div class="error-box">Network error: ${e.message}</div>`);
+  }
+}
+
+/* ─── PDF UPLOAD HANDLING ─── */
+let uploadedPdfText = '';
+
+function onDragOver(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.add('drag-over');
+}
+function onDragLeave(e) {
+  document.getElementById('uploadZone').classList.remove('drag-over');
+}
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type === 'application/pdf') processPdfFile(file);
+  else alert('Please drop a PDF file.');
+}
+function onFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processPdfFile(file);
+}
+
+function processPdfFile(file) {
+  document.getElementById('uploadFileName').textContent = '📎 ' + file.name;
+  // Read as text (browsers can't parse PDF natively — extract filename info and inform user)
+  uploadedPdfText = `[PDF Report Uploaded: ${file.name}]\n[File size: ${(file.size/1024).toFixed(1)} KB]\n[Note: PDF text extraction requires server-side processing. Sending filename and metadata for analysis.]\n\nPlease analyze this medical report file: ${file.name}`;
+
+  // Use FileReader to try to get some text (base64 hint for backend)
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    // Store base64 for potential server upload
+    document.getElementById('reportText').placeholder = `PDF loaded: ${file.name}\n\nYou can also paste additional notes here.`;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ─── REPORT ANALYZER ─── */
+async function analyzeReport() {
+  const pastedText = document.getElementById('reportText').value.trim();
+  const text = uploadedPdfText || pastedText;
+  if (!text && !pastedText) { alert('Please upload a PDF or paste your medical report'); return; }
+  const finalText = pastedText || text;
+
+  showLoader('reportLoader', null);
+  try {
+    const res = await fetch('/api/v7/analyze-report', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ report_text: finalText })
+    });
+    const data = await res.json();
+    hideLoader('reportLoader');
+    if (data.success) {
+      const html = `<div class="card">
+        <div class="card-title"><div class="ct-icon" style="background:var(--amber-light);">📊</div>Report Analysis</div>
+        <div class="dx-metrics" style="margin-bottom:14px;">
+          <div class="dx-metric"><div class="v">${data.urgency||'—'}</div><div class="l">Urgency</div></div>
+          <div class="dx-metric"><div class="v">${data.tokens_used||'—'}</div><div class="l">Tokens Used</div></div>
+          <div class="dx-metric"><div class="v">${data.report_id?.split('_')[1]||'—'}</div><div class="l">Report ID</div></div>
+        </div>
+        <div class="dx-section"><div class="dx-section-title">Full AI Analysis</div>
+          <div style="white-space:pre-wrap;font-size:0.78rem;color:var(--ink2);line-height:1.7;font-family:'JetBrains Mono',monospace;background:var(--surface);padding:14px;border-radius:var(--r2);">${data.analysis||'—'}</div>
+        </div>
+        ${data.conditions?`<div class="dx-section"><div class="dx-section-title">Extracted Conditions</div><div style="font-size:0.78rem;font-family:'JetBrains Mono',monospace;color:var(--ink2);background:var(--surface);padding:12px;border-radius:var(--r2);white-space:pre-wrap;">${data.conditions}</div></div>`:''}
+      </div>`;
+      showResult('reportResult','reportHint', html);
+    } else {
+      showResult('reportResult','reportHint', `<div class="error-box">${data.error}<br><small>${data.message||''}</small></div>`);
+    }
+  } catch(e) {
+    hideLoader('reportLoader');
+    showResult('reportResult','reportHint', `<div class="error-box">Network error: ${e.message}</div>`);
+  }
+}
+
+/* ─── DISEASE INFO ─── */
+const DISEASE_LOCAL = {
+  diabetes: { name:'Diabetes Mellitus', icd:'E11.9', cat:'Metabolic', desc:'Chronic hyperglycaemia due to impaired insulin production or action.', risk_factors:['Obesity','Family history','Sedentary lifestyle','Age > 45','Pre-diabetes'], complications:['Diabetic neuropathy','Retinopathy','Nephropathy','Cardiovascular disease','Foot ulcers'], treatments:['Metformin 500mg','Glipizide 5mg','Insulin Glargine','SGLT2 inhibitors'], prevention:['Low-GI diet','150min/week exercise','Weight management','Blood sugar monitoring'], lifestyle_changes:['Quit smoking','Limit alcohol','Annual HbA1c checks','Regular foot exams'] },
+  hypertension: { name:'Hypertension', icd:'I10', cat:'Cardiovascular', desc:'Persistently elevated blood pressure ≥ 130/80 mmHg — a silent cardiovascular risk factor.', risk_factors:['High sodium diet','Obesity','Alcohol','Family history','Age','Stress'], complications:['Stroke','Heart attack','Kidney disease','Heart failure','Peripheral artery disease'], treatments:['Amlodipine 5mg','Lisinopril 10mg','Metoprolol 50mg','DASH diet'], prevention:['Reduce salt intake','DASH diet','Regular exercise','Limit alcohol','No smoking'], lifestyle_changes:['Daily BP monitoring','Stress management','Weight loss','Quit smoking'] },
+  asthma: { name:'Asthma', icd:'J45.9', cat:'Respiratory', desc:'Chronic inflammatory airway disease with episodic bronchoconstriction, wheeze, and dyspnoea.', risk_factors:['Allergies','Family history','Air pollution','Smoking','Occupational dust','Cold air'], complications:['Status asthmaticus','Respiratory failure','Sleep disturbance','Reduced exercise capacity'], treatments:['Salbutamol 100mcg MDI','Fluticasone 250mcg','Montelukast 10mg','Prednisolone (acute)'], prevention:['Identify & avoid triggers','HEPA air purifier','Annual flu vaccine','Maintain action plan'], lifestyle_changes:['Inhaler technique training','Peak flow diary','Avoid smoking areas','Nasal rinse for allergies'] },
+  fever: { name:'Fever / Infection', icd:'R50.9', cat:'Infection', desc:'Elevated body temperature (> 38°C) — an immune response to viral, bacterial, or inflammatory triggers.', risk_factors:['Immunosuppression','Close contact with sick individuals','No vaccination','Poor hand hygiene'], complications:['Febrile seizures (children)','Dehydration','Delirium (elderly)','Sepsis if untreated'], treatments:['Paracetamol 500mg','Ibuprofen 400mg','IV fluids if needed','Antibiotics if bacterial'], prevention:['Hand hygiene','Vaccination schedule','Avoid sick contacts','Mask in outbreaks'], lifestyle_changes:['Rest during illness','Stay home to prevent spread','Adequate nutrition and hydration'] },
+  'chest pain': { name:'Chest Pain', icd:'R07.9', cat:'Cardiac EMERGENCY', desc:'Chest pain of potential cardiac origin requires immediate evaluation — risk of myocardial infarction.', risk_factors:['Smoking','Hypertension','Diabetes','Obesity','Family history of CAD','Hyperlipidaemia'], complications:['Myocardial infarction','Cardiac arrest','Heart failure','Arrhythmia'], treatments:['Aspirin 300mg (stat)','GTN spray','Beta-blocker','Emergency PCI/thrombolysis'], prevention:['Heart-healthy diet','Exercise 150min/wk','No smoking','Blood pressure control'], lifestyle_changes:['Mediterranean diet','Stress reduction','Annual cardiac risk screening','Learn CPR'] },
+};
+
+async function getDiseaseInfo(disease, el) {
+  // Animate button
+  document.querySelectorAll('.disease-btn').forEach(b => b.classList.remove('active-btn'));
+  if (el) el.classList.add('active-btn');
+
+  document.getElementById('diseaseResult').innerHTML = `<div class="card" style="text-align:center;padding:40px;"><div class="loader-ring" style="margin:0 auto;"></div></div>`;
+
+  await new Promise(r => setTimeout(r, 400));
+
+  const d = DISEASE_LOCAL[disease];
+  if (d) {
+    renderDiseaseCard(d, disease);
+    return;
+  }
+
+  try {
+    const res = await fetch(`/api/v2/diseases/${encodeURIComponent(disease)}`);
+    const data = await res.json();
+    if (data.success) renderDiseaseCard(data.disease, disease);
+    else renderDiseaseCard(DISEASE_LOCAL[disease] || {name:disease, icd:'N/A'}, disease);
+  } catch(e) {
+    renderDiseaseCard(DISEASE_LOCAL[disease] || {name:disease}, disease);
+  }
+}
+
+function renderDiseaseCard(d, disease) {
+  const colorMap = {
+    diabetes:'linear-gradient(135deg,#12a05a,#059669)',
+    hypertension:'linear-gradient(135deg,#dc2626,#b91c1c)',
+    asthma:'linear-gradient(135deg,#0891b2,#0e7490)',
+    fever:'linear-gradient(135deg,#d97706,#b45309)',
+    'chest pain':'linear-gradient(135deg,#7c3aed,#6d28d9)',
+  };
+  const gradient = colorMap[disease] || 'linear-gradient(135deg,#1a6ef5,#3b5bdb)';
+  document.getElementById('diseaseResult').innerHTML = `
+  <div class="disease-card">
+    <div class="disease-card-header" style="background:${gradient};">
+      <h3>${d.name || disease}</h3>
+      <div class="sub">${d.cat||d.type||''} ${d.icd ? '· ICD '+d.icd : ''}</div>
+    </div>
+    <div class="disease-card-body">
+      ${d.desc||d.description ? `<div class="dx-section"><div class="dc-section-title">Overview</div><p style="font-size:0.84rem;color:var(--ink2);line-height:1.65;">${d.desc||d.description}</p></div>` : ''}
+      ${(d.risk_factors||[]).length ? `<div class="dx-section"><div class="dc-section-title">Risk Factors</div><div class="tag-row">${(d.risk_factors||[]).map(r=>`<span class="tag tag-amber">${r}</span>`).join('')}</div></div>` : ''}
+      ${(d.complications||[]).length ? `<div class="dx-section"><div class="dc-section-title">Complications</div><div class="tag-row">${(d.complications||[]).map(c=>`<span class="tag tag-red">${c}</span>`).join('')}</div></div>` : ''}
+      ${(d.treatments||d.treat||[]).length ? `<div class="dx-section"><div class="dc-section-title">Treatment Options</div><div class="tag-row">${(d.treatments||d.treat||[]).map(t=>`<span class="tag tag-green">${t}</span>`).join('')}</div></div>` : ''}
+      ${(d.prevention||[]).length ? `<div class="dx-section"><div class="dc-section-title">Prevention</div><ul class="rec-list">${(d.prevention||[]).map(p=>`<li>${p}</li>`).join('')}</ul></div>` : ''}
+      ${(d.lifestyle_changes||[]).length ? `<div class="dx-section"><div class="dc-section-title">Lifestyle Changes</div><ul class="rec-list">${(d.lifestyle_changes||[]).map(l=>`<li>${l}</li>`).join('')}</ul></div>` : ''}
+    </div>
+  </div>`;
+}
+
+/* ─── HEALTH TIPS from API fallback ─── */
+async function loadHealthTips() {
+  try {
+    const res = await fetch('/api/v2/health-tips');
+    const data = await res.json();
+    if (data.success && data.tips?.length) {
+      document.getElementById('tipsContent').innerHTML = data.tips.map((t,i)=>`
+        <div class="tip-card" style="animation:fadeInUp .3s ease ${i*0.06}s both;">
+          <span class="tip-icon">${t.icon||'💡'}</span>
+          <div class="tip-num">#${i+1}</div>
+          <div class="tip-title">${t.title||t.name||''}</div>
+          <div class="tip-desc">${t.body||t.description||''}</div>
+        </div>`).join('');
+    }
+  } catch(_) {}
+}
+
+/* ─── RECORDS ─── */
+async function loadRecords() {
+  document.getElementById('recordsList').innerHTML = `<div style="text-align:center;padding:28px;"><div class="loader-ring" style="margin:0 auto;"></div></div>`;
+  try {
+    const res = await fetch('/api/v2/records');
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById('navCount').textContent = data.total;
+      document.getElementById('sbRecords').textContent = data.total;
+      if (data.total === 0) {
+        document.getElementById('recordsList').innerHTML = `<div style="text-align:center;padding:32px;color:var(--ink3);font-size:0.85rem;">No records yet. Analyze some symptoms to create records.</div>`;
+        return;
+      }
+      document.getElementById('recordsList').innerHTML = [...data.records].reverse().map(r => {
+        return `<div class="record-row">
+          <div class="rr-dot" style="background:${riskDotColor(r.risk_level)}"></div>
+          <div class="rr-main">
+            <div class="rr-id">${r.id}</div>
+            <div class="rr-diag">${r.diagnosis || r.symptoms?.substring(0,50) || '—'}</div>
+            <div class="rr-meta">Age ${r.age} · ${r.gender} · ${new Date(r.timestamp).toLocaleString()}</div>
+          </div>
+          <div class="rr-risk" style="color:${riskDotColor(r.risk_level)}">${r.risk_score ? (r.risk_score*100).toFixed(0)+'%' : '—'}</div>
+        </div>`;
+      }).join('');
+    }
+  } catch(e) {
+    document.getElementById('recordsList').innerHTML = `<div class="error-box">Error: ${e.message}</div>`;
+  }
+}
+
+/* ─── SYSTEM STATUS ─── */
+async function loadSystemStatus() {
+  try {
+    const [sRes, cRes] = await Promise.all([
+      fetch('/api/v7/system-status'),
+      fetch('/api/v3/component-status'),
+    ]);
+    const [s, c] = await Promise.all([sRes.json(), cRes.json()]);
+    if (s.success) {
+      document.getElementById('sbBooks').textContent = s.books_scanned;
+      document.getElementById('navCount').textContent = s.analyses_count;
+      document.getElementById('statusMetrics').innerHTML = `
+        <div class="metric blue"><div class="m-val" style="font-size:0.9rem;">${s.version}</div><div class="m-lbl">Version</div></div>
+        <div class="metric green"><div class="m-val">${s.books_scanned}</div><div class="m-lbl">Books Scanned</div></div>
+        <div class="metric purple"><div class="m-val">${s.disease_database_size||s.diseases_in_db||11}</div><div class="m-lbl">Diseases DB</div></div>
+        <div class="metric amber"><div class="m-val">${s.analyses_count}</div><div class="m-lbl">Analyses Done</div></div>`;
+      document.getElementById('apiStatus').innerHTML = [
+        ['/api/v2/diagnose','v2 Quick Diagnosis'],
+        ['/api/v3/comprehensive-analysis','v3 Comprehensive'],
+        ['/api/v7/analyze-comprehensive','v7 ATOMIC Full'],
+        ['/api/combined/full-analysis','Combined Master'],
+        ['/api/v7/analyze-report','OpenAI Report'],
+        ['/api/v3/book-references/:q','Book References'],
+        ['/api/v2/diseases/:id','Disease Library'],
+        ['/api/v2/health-tips','Health Tips'],
+      ].map(([ep,label]) => `
+        <div style="padding:8px 10px;background:var(--surface);border-radius:var(--r2);border:1px solid var(--border);">
+          <div style="font-size:0.64rem;color:var(--green);font-weight:800;">● ACTIVE</div>
+          <div style="font-size:0.68rem;color:var(--ink2);margin-top:2px;font-weight:600;">${label}</div>
+          <div style="font-size:0.61rem;color:var(--ink3);font-family:'JetBrains Mono',monospace;">${ep}</div>
+        </div>`).join('');
+    }
+    if (c.success) {
+      document.getElementById('componentsList').innerHTML = c.active_list.map(comp => `<span class="component-chip">${comp}</span>`).join('');
+    }
+  } catch(e) {
+    document.getElementById('statusMetrics').innerHTML = `<div class="error-box" style="grid-column:1/-1;">Cannot reach server on :7230 — ${e.message}</div>`;
+  }
+}
+
+/* ─── COUNTERS ─── */
+async function updateCounters() {
+  try {
+    const res = await fetch('/api/v2/records');
+    const d = await res.json();
+    if (d.success) {
+      document.getElementById('navCount').textContent = d.total;
+      document.getElementById('sbRecords').textContent = d.total;
+    }
+  } catch(_) {}
+}
+
+/* ─── INIT ─── */
+window.addEventListener('DOMContentLoaded', () => {
+  loadSystemStatus();
+});
+</script>
+</body>
+</html>
